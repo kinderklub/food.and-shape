@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Makanan &amp; Bentuk | Food &amp; Shape Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://imglink.cc" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Quicksand', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --c-pink: #ff68bd;
+      --c-pink-dark: #d94197;
+      --c-lime: #a6e23d;
+      --c-lime-dark: #7db51c;
+      --c-blue: #07bdff;
+      --c-blue-dark: #008cc4;
+      --c-purple: #a890ff;
+      --c-purple-dark: #7d61e6;
+      --c-orange: #fd7a39;
+      --c-orange-dark: #d6581a;
+      --c-teal: #00c69e;
+      --c-teal-dark: #009475;
+      --c-yellow: #f5e45f;
+      --c-yellow-dark: #cfb92b;
+      --c-ink: #2b1e4a;
+    }
+
+    *, *::before, *::after {
+      font-family: 'Quicksand', sans-serif !important;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07bdff;
+      color: var(--c-ink);
+      touch-action: manipulation;
+    }
+
+    #game-shell {
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #full-screen-background {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #three-bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .game-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* High-End 3D Glossy Mobile Game UI */
+    .gloss-btn {
+      position: relative;
+      overflow: hidden;
+      border: 3px solid #ffffff;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+      cursor: pointer;
+    }
+    .gloss-btn::before {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 8%;
+      right: 8%;
+      height: 42%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(255,255,255,0.05) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .gloss-btn > * {
+      position: relative;
+      z-index: 2;
+    }
+    .gloss-btn:hover {
+      transform: translateY(-3px) scale(1.03);
+      filter: brightness(1.04);
+    }
+    .gloss-btn:active {
+      transform: translateY(3px) scale(0.96);
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #32e2bd 0%, #00c69e 100%);
+      box-shadow: 0 6px 0 var(--c-teal-dark), 0 12px 24px rgba(0, 148, 117, 0.35);
+      color: #ffffff;
+    }
+    .btn-orange {
+      background: linear-gradient(180deg, #ff9966 0%, #fd7a39 100%);
+      box-shadow: 0 6px 0 var(--c-orange-dark), 0 12px 24px rgba(214, 88, 26, 0.35);
+      color: #ffffff;
+    }
+    .btn-pink {
+      background: linear-gradient(180deg, #ff8fd0 0%, #ff68bd 100%);
+      box-shadow: 0 6px 0 var(--c-pink-dark), 0 12px 24px rgba(217, 65, 151, 0.35);
+      color: #ffffff;
+    }
+    .btn-blue {
+      background: linear-gradient(180deg, #4cd3ff 0%, #07bdff 100%);
+      box-shadow: 0 6px 0 var(--c-blue-dark), 0 12px 24px rgba(0, 140, 196, 0.35);
+      color: #ffffff;
+    }
+    .btn-purple {
+      background: linear-gradient(180deg, #bfaaff 0%, #a890ff 100%);
+      box-shadow: 0 6px 0 var(--c-purple-dark), 0 12px 24px rgba(125, 97, 230, 0.35);
+      color: #ffffff;
+    }
+    .btn-lime {
+      background: linear-gradient(180deg, #bef064 0%, #a6e23d 100%);
+      box-shadow: 0 6px 0 var(--c-lime-dark), 0 12px 24px rgba(125, 181, 28, 0.35);
+      color: var(--c-ink);
+    }
+    .btn-yellow {
+      background: linear-gradient(180deg, #fff28a 0%, #f5e45f 100%);
+      box-shadow: 0 6px 0 var(--c-yellow-dark), 0 12px 24px rgba(207, 185, 43, 0.35);
+      color: var(--c-ink);
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.94);
+      border: 3px solid #ffffff;
+      box-shadow: 0 5px 0 rgba(125, 97, 230, 0.32), 0 8px 18px rgba(43, 30, 74, 0.14);
+    }
+
+    .premium-panel {
+      position: relative;
+      background: linear-gradient(180deg, #ffffff 0%, #f7f4ff 100%);
+      border: 4px solid #ffffff;
+      box-shadow: 0 8px 0 var(--c-purple), 0 16px 32px rgba(43, 30, 74, 0.22);
+      border-radius: 28px;
+    }
+
+    .premium-card {
+      position: relative;
+      background: linear-gradient(180deg, #4cd3ff 0%, #07bdff 100%);
+      border: 3.5px solid #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 7px 0 var(--c-blue-dark), 0 12px 22px rgba(0, 140, 196, 0.28);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease;
+      cursor: pointer;
+    }
+    .premium-card:hover {
+      transform: translateY(-4px) scale(1.04);
+      box-shadow: 0 11px 0 var(--c-blue-dark), 0 18px 28px rgba(7, 189, 255, 0.42), 0 0 18px rgba(245, 228, 95, 0.65);
+    }
+    .premium-card:active {
+      transform: translateY(3px) scale(0.96);
+    }
+
+    .premium-card-inner {
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: inset 0 3px 6px rgba(43, 30, 74, 0.08);
+    }
+
+    .shape-card {
+      position: relative;
+      background: linear-gradient(180deg, #fff28a 0%, #fd7a39 100%);
+      border: 3.5px solid #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 7px 0 var(--c-orange-dark), 0 12px 22px rgba(214, 88, 26, 0.28);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+    .shape-card:hover {
+      transform: translateY(-4px) scale(1.04);
+      box-shadow: 0 11px 0 var(--c-orange-dark), 0 18px 28px rgba(253, 122, 57, 0.45);
+    }
+    .shape-card:active {
+      transform: translateY(3px) scale(0.96);
+    }
+
+    .selected-glow {
+      box-shadow: 0 0 0 5px #f5e45f, 0 0 24px #ff68bd, 0 8px 0 var(--c-pink-dark) !important;
+      transform: translateY(-5px) scale(1.06) !important;
+    }
+
+    .correct-pop {
+      animation: correctPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      box-shadow: 0 0 0 5px #a6e23d, 0 0 28px #a6e23d !important;
+    }
+
+    .wrong-wobble {
+      animation: gentleWobble 0.48s ease-in-out;
+      box-shadow: 0 0 0 4px #ff68bd, 0 0 20px rgba(255, 104, 189, 0.7) !important;
+    }
+
+    /* Multi-color 3D Number Cards (1-5) */
+    .num-card-btn {
+      position: relative;
+      overflow: hidden;
+      border: 3.5px solid #ffffff;
+      border-radius: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+      cursor: pointer;
+    }
+    .num-card-btn::before {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 10%;
+      right: 10%;
+      height: 38%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.05) 100%);
+      pointer-events: none;
+    }
+    .num-card-btn:hover {
+      transform: translateY(-5px) scale(1.08);
+    }
+    .num-card-btn:active {
+      transform: translateY(3px) scale(0.94);
+    }
+    .num-c-1 { background: linear-gradient(180deg, #ff8fd0 0%, #ff68bd 100%); box-shadow: 0 6px 0 var(--c-pink-dark), 0 10px 18px rgba(217,65,151,0.35); color: #ffffff; }
+    .num-c-2 { background: linear-gradient(180deg, #ff9966 0%, #fd7a39 100%); box-shadow: 0 6px 0 var(--c-orange-dark), 0 10px 18px rgba(214,88,26,0.35); color: #ffffff; }
+    .num-c-3 { background: linear-gradient(180deg, #fff28a 0%, #f5e45f 100%); box-shadow: 0 6px 0 var(--c-yellow-dark), 0 10px 18px rgba(207,185,43,0.35); color: var(--c-ink); }
+    .num-c-4 { background: linear-gradient(180deg, #bef064 0%, #a6e23d 100%); box-shadow: 0 6px 0 var(--c-lime-dark), 0 10px 18px rgba(125,181,28,0.35); color: var(--c-ink); }
+    .num-c-5 { background: linear-gradient(180deg, #4cd3ff 0%, #07bdff 100%); box-shadow: 0 6px 0 var(--c-blue-dark), 0 10px 18px rgba(0,140,196,0.35); color: #ffffff; }
+
+    /* Food Image Sizing */
+    .food-img-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .food-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 6px rgba(43, 30, 74, 0.14));
+    }
+
+    /* Animated Cute Shapes */
+    .cute-shape-anim {
+      animation: shapeFloatBob 2.6s ease-in-out infinite;
+      transform-origin: center;
+    }
+    @keyframes shapeFloatBob {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-3px) rotate(-3deg) scale(1.03); }
+      75% { transform: translateY(-2px) rotate(3deg) scale(1.03); }
+    }
+
+    .cute-eye-blink {
+      animation: eyeBlink 3.6s infinite;
+      transform-origin: center;
+    }
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.12); }
+    }
+
+    @keyframes correctPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.14) rotate(-3deg); }
+      70% { transform: scale(1.06) rotate(2deg); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes gentleWobble {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-3deg); }
+      40% { transform: translateX(8px) rotate(3deg); }
+      60% { transform: translateX(-6px) rotate(-2deg); }
+      80% { transform: translateX(5px) rotate(2deg); }
+    }
+
+    @keyframes mascotBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .mascot-idle {
+      animation: mascotBounce 2.8s ease-in-out infinite;
+    }
+    .mascot-celebrate {
+      animation: correctPop 0.6s ease-in-out 2;
+    }
+
+    @keyframes pulseSpeak {
+      0%, 100% { transform: scale(1); box-shadow: 0 4px 0 var(--c-orange-dark), 0 0 0 0 rgba(253, 122, 57, 0.55); }
+      50% { transform: scale(1.06); box-shadow: 0 4px 0 var(--c-orange-dark), 0 0 0 8px rgba(253, 122, 57, 0); }
+    }
+    .speak-pulse {
+      animation: pulseSpeak 2.2s infinite;
+    }
+
+    .connect-line-anim {
+      stroke-dasharray: 12 6;
+      animation: dashFlow 0.8s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -18; }
+    }
+
+    /* Custom Scrollbar for Collection */
+    .nice-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .nice-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+    }
+    .nice-scroll::-webkit-scrollbar-thumb {
+      background: var(--c-purple);
+      border-radius: 999px;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .screen.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+<div id="game-shell">
+
+  <!-- REAL ANIMATED SVG BACKGROUND: MAGICAL FOOD SHAPE GARDEN (STRICT USER PALETTE) -->
+  <svg id="full-screen-background" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
+    <defs>
+      <linearGradient id="bgSky" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#a890ff" stop-opacity="0.72" />
+        <stop offset="32%" stop-color="#ff68bd" stop-opacity="0.35" />
+        <stop offset="68%" stop-color="#f5e45f" stop-opacity="0.58" />
+        <stop offset="100%" stop-color="#07bdff" stop-opacity="0.65" />
+      </linearGradient>
+      <linearGradient id="hillBack" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#a6e23d" />
+        <stop offset="100%" stop-color="#00c69e" />
+      </linearGradient>
+      <linearGradient id="hillMid" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#00c69e" />
+        <stop offset="100%" stop-color="#a6e23d" />
+      </linearGradient>
+      <linearGradient id="hillFront" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#a6e23d" />
+        <stop offset="100%" stop-color="#87c424" />
+      </linearGradient>
+      <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f5e45f" stop-opacity="0.95" />
+        <stop offset="55%" stop-color="#f5e45f" stop-opacity="0.35" />
+        <stop offset="100%" stop-color="#f5e45f" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+
+    <!-- Sky Base -->
+    <rect x="0" y="0" width="1440" height="900" fill="#f9f7ff" />
+    <rect x="0" y="0" width="1440" height="900" fill="url(#bgSky)" />
+
+    <!-- Animated Glowing Sun -->
+    <g transform="translate(1260, 130)">
+      <circle r="130" fill="url(#sunGlow)">
+        <animate attributeName="r" values="120;145;120" dur="6s" repeatCount="indefinite" />
+      </circle>
+      <circle r="54" fill="#f5e45f" stroke="#ffffff" stroke-width="5" />
+    </g>
+
+    <!-- Animated Drifting Clouds -->
+    <g opacity="0.9">
+      <g>
+        <path d="M120 165 Q120 130 158 130 Q176 100 218 108 Q254 96 276 128 Q312 132 312 165 Z" fill="#ffffff" />
+        <animateTransform attributeName="transform" type="translate" values="-40,0; 60,0; -40,0" dur="22s" repeatCount="indefinite" />
+      </g>
+      <g>
+        <path d="M980 140 Q980 112 1012 112 Q1030 88 1068 96 Q1100 88 1118 114 Q1150 118 1150 140 Z" fill="#ffffff" />
+        <animateTransform attributeName="transform" type="translate" values="30,0; -70,0; 30,0" dur="26s" repeatCount="indefinite" />
+      </g>
+      <g>
+        <path d="M560 220 Q560 198 584 198 Q598 178 626 184 Q650 180 662 198 Q686 202 686 220 Z" fill="#ffffff" opacity="0.82" />
+        <animateTransform attributeName="transform" type="translate" values="0,0; 55,0; 0,0" dur="19s" repeatCount="indefinite" />
+      </g>
+    </g>
+
+    <!-- Floating Shape Balloons -->
+    <g opacity="0.85">
+      <g transform="translate(260, 290)">
+        <line x1="0" y1="34" x2="0" y2="85" stroke="#ffffff" stroke-width="3" />
+        <circle cx="0" cy="0" r="32" fill="#ff68bd" stroke="#ffffff" stroke-width="4" />
+        <animateTransform attributeName="transform" type="translate" values="260,290; 260,255; 260,290" dur="5.5s" repeatCount="indefinite" />
+      </g>
+      <g transform="translate(1150, 310)">
+        <line x1="0" y1="36" x2="0" y2="88" stroke="#ffffff" stroke-width="3" />
+        <ellipse cx="0" cy="0" rx="26" ry="34" fill="#a890ff" stroke="#ffffff" stroke-width="4" />
+        <animateTransform attributeName="transform" type="translate" values="1150,310; 1150,275; 1150,310" dur="6.2s" repeatCount="indefinite" />
+      </g>
+    </g>
+
+    <!-- Soft Twinkling Sparkles -->
+    <g fill="#ffffff">
+      <path d="M430 150 L435 162 L447 167 L435 172 L430 184 L425 172 L413 167 L425 162 Z">
+        <animate attributeName="opacity" values="0.2;1;0.2" dur="3.2s" repeatCount="indefinite" />
+      </path>
+      <path d="M880 210 L884 219 L893 223 L884 227 L880 236 L876 227 L867 223 L876 219 Z">
+        <animate attributeName="opacity" values="1;0.2;1" dur="4s" repeatCount="indefinite" />
+      </path>
+      <path d="M180 420 L185 432 L197 437 L185 442 L180 454 L175 442 L163 437 L175 432 Z">
+        <animate attributeName="opacity" values="0.3;1;0.3" dur="3.6s" repeatCount="indefinite" />
+      </path>
+    </g>
+
+    <!-- Rolling Colorful Hills (Y=510 to Y=900) -->
+    <path d="M0 570 Q360 470 760 560 T1440 530 L1440 900 L0 900 Z" fill="url(#hillBack)" />
+    <path d="M0 640 Q420 560 880 650 T1440 620 L1440 900 L0 900 Z" fill="url(#hillMid)" />
+    <path d="M0 735 Q480 680 960 745 T1440 715 L1440 900 L0 900 Z" fill="url(#hillFront)" />
+
+    <!-- Biscuit & Shape Garden House (Right) -->
+    <g transform="translate(1060, 495)">
+      <rect x="20" y="70" width="160" height="125" rx="22" fill="#f5e45f" stroke="#ffffff" stroke-width="5" />
+      <polygon points="100,2 204,76 -4,76" fill="#ff68bd" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" />
+      <rect x="78" y="122" width="44" height="73" rx="16" fill="#a890ff" stroke="#ffffff" stroke-width="4" />
+      <circle cx="52" cy="112" r="14" fill="#07bdff" stroke="#ffffff" stroke-width="4" />
+      <circle cx="148" cy="112" r="14" fill="#07bdff" stroke="#ffffff" stroke-width="4" />
+    </g>
+
+    <!-- Giant Donut Archway Decoration (Left) -->
+    <g transform="translate(120, 505)">
+      <circle cx="80" cy="80" r="68" fill="#fd7a39" stroke="#ffffff" stroke-width="5" />
+      <path d="M22 65 Q48 92 78 68 Q106 94 138 64 A64 64 0 0 0 22 65 Z" fill="#ff68bd" />
+      <circle cx="80" cy="80" r="24" fill="#07bdff" stroke="#ffffff" stroke-width="4" />
+      <rect x="52" y="34" width="12" height="5" rx="2.5" fill="#f5e45f" transform="rotate(-25 52 34)" />
+      <rect x="92" y="32" width="12" height="5" rx="2.5" fill="#a6e23d" transform="rotate(20 92 32)" />
+      <rect x="108" y="54" width="12" height="5" rx="2.5" fill="#ffffff" transform="rotate(-15 108 54)" />
+    </g>
+
+    <!-- Picnic Table & Colorful Blanket (Foreground Bottom Left) -->
+    <g transform="translate(130, 745)">
+      <ellipse cx="155" cy="96" rx="175" ry="22" fill="#009475" opacity="0.28" />
+      <rect x="20" y="42" width="270" height="44" rx="18" fill="#fd7a39" stroke="#ffffff" stroke-width="4" />
+      <rect x="20" y="24" width="270" height="28" rx="14" fill="#ffffff" stroke="#a890ff" stroke-width="3" />
+      <rect x="44" y="26" width="38" height="24" rx="6" fill="#ff68bd" />
+      <rect x="102" y="26" width="38" height="24" rx="6" fill="#07bdff" />
+      <rect x="160" y="26" width="38" height="24" rx="6" fill="#f5e45f" />
+      <rect x="218" y="26" width="38" height="24" rx="6" fill="#a890ff" />
+      <!-- Mini Picnic Basket -->
+      <path d="M88 26 Q108 -4 128 26" fill="none" stroke="#ff68bd" stroke-width="6" stroke-linecap="round" />
+      <rect x="82" y="14" width="52" height="24" rx="8" fill="#fd7a39" stroke="#ffffff" stroke-width="3" />
+    </g>
+
+    <!-- Swaying Garden Plants & Flowers (Foreground Bottom) -->
+    <g transform="translate(460, 815)">
+      <g>
+        <path d="M0 70 Q-8 30 0 0" fill="none" stroke="#00c69e" stroke-width="7" stroke-linecap="round" />
+        <circle cx="0" cy="-6" r="16" fill="#ff68bd" stroke="#ffffff" stroke-width="3" />
+        <circle cx="0" cy="-6" r="6" fill="#f5e45f" />
+        <animateTransform attributeName="transform" type="rotate" values="-5 0 70; 5 0 70; -5 0 70" dur="3.8s" repeatCount="indefinite" />
+      </g>
+    </g>
+    <g transform="translate(970, 805)">
+      <g>
+        <path d="M0 75 Q10 35 0 0" fill="none" stroke="#00c69e" stroke-width="7" stroke-linecap="round" />
+        <circle cx="0" cy="-8" r="18" fill="#a890ff" stroke="#ffffff" stroke-width="3" />
+        <circle cx="0" cy="-8" r="7" fill="#f5e45f" />
+        <animateTransform attributeName="transform" type="rotate" values="5 0 75; -5 0 75; 5 0 75" dur="4.2s" repeatCount="indefinite" />
+      </g>
+    </g>
+    <g transform="translate(1285, 795)">
+      <g>
+        <path d="M0 80 Q-10 38 0 0" fill="none" stroke="#00c69e" stroke-width="7" stroke-linecap="round" />
+        <circle cx="0" cy="-8" r="17" fill="#07bdff" stroke="#ffffff" stroke-width="3" />
+        <circle cx="0" cy="-8" r="6" fill="#ffffff" />
+        <animateTransform attributeName="transform" type="rotate" values="-4 0 80; 6 0 80; -4 0 80" dur="3.5s" repeatCount="indefinite" />
+      </g>
+    </g>
+  </svg>
+
+  <!-- THREE.JS 3D FLOATING SHAPES CANVAS -->
+  <canvas id="three-bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- MAIN INTERACTIVE GAME LAYER -->
+  <div class="game-layer">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="w-full max-w-4xl mx-auto px-2.5 sm:px-4 pt-2.5 pb-1 flex items-center justify-between gap-1.5 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-sound" onclick="toggleSound()" class="gloss-btn btn-blue w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" aria-label="Suara">
+          <svg id="icon-sound-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#ffffff"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#ffffff"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
+        <button id="btn-help" onclick="openInstructions()" class="gloss-btn btn-purple w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" aria-label="Cara Main">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9.5"/>
+            <path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 3.7"/>
+            <circle cx="12" cy="17.5" r="0.8" fill="#ffffff"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Gameplay HUD Pill (Hidden on Home) -->
+      <div id="gameplay-hud" class="hidden items-center gap-2 sm:gap-3 px-3 sm:px-4 py-1.5 rounded-full hud-pill min-w-0">
+        <div class="flex items-center gap-1 font-bold text-sm sm:text-base" style="color: var(--c-orange-dark);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#f5e45f" stroke="#fd7a39" stroke-width="2" stroke-linejoin="round">
+            <polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>
+          </svg>
+          <span id="hud-score">0</span>
+        </div>
+        <div class="w-0.5 h-4 bg-purple-200 rounded-full"></div>
+        <div id="hud-progress" class="font-bold text-xs sm:text-sm truncate" style="color: var(--c-ink);">Soalan: 1/5</div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-lang" onclick="toggleLanguage()" class="gloss-btn btn-yellow h-11 px-3 rounded-2xl flex items-center gap-1.5 font-bold text-xs sm:text-sm shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9.5"/>
+            <line x1="2.5" y1="12" x2="21.5" y2="12"/>
+            <path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19z"/>
+          </svg>
+          <span id="lang-label">BM</span>
+        </button>
+
+        <button id="btn-home" onclick="goHome()" class="hidden gloss-btn btn-pink w-11 h-11 rounded-2xl items-center justify-center shrink-0" aria-label="Menu Utama">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"/>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== SCREEN 1: HOME ==================== -->
+    <section id="screen-home" class="screen active px-4 py-2">
+      <div class="w-full max-w-md flex flex-col items-center text-center gap-4">
+        <div id="home-mascot" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-white/85 border-4 border-white shadow-xl flex items-center justify-center p-2 mascot-idle"></div>
+
+        <div class="flex flex-col items-center gap-2">
+          <div class="px-6 py-2.5 rounded-3xl border-4 border-white shadow-lg" style="background: linear-gradient(90deg, #ff68bd 0%, #a890ff 50%, #07bdff 100%); box-shadow: 0 7px 0 var(--c-purple-dark), 0 14px 26px rgba(43,30,74,0.18);">
+            <h1 id="home-title" class="text-2xl sm:text-4xl font-bold text-white tracking-wide">Makanan &amp; Bentuk</h1>
+          </div>
+          <p id="home-subtitle" class="px-5 py-2 rounded-full bg-white/92 border-2 border-white font-bold text-sm sm:text-base shadow-md" style="color: var(--c-ink);">
+            Jom kenal bentuk melalui makanan yang menyeronokkan!
+          </p>
+        </div>
+
+        <div class="w-full max-w-xs flex flex-col gap-3.5 mt-2">
+          <button onclick="showScreen('screen-session')" class="gloss-btn btn-teal w-full py-4 rounded-3xl flex items-center justify-center gap-3 text-lg sm:text-xl font-bold">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffffff"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="btn-start-text">Mula Main</span>
+          </button>
+
+          <button onclick="openCollection()" class="gloss-btn btn-orange w-full py-3.5 rounded-3xl flex items-center justify-center gap-3 text-lg font-bold">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="2" fill="#ffffff"/>
+              <rect x="14" y="3" width="7" height="7" rx="2" fill="#ffffff"/>
+              <rect x="3" y="14" width="7" height="7" rx="2" fill="#ffffff"/>
+              <rect x="14" y="14" width="7" height="7" rx="2" fill="#ffffff"/>
+            </svg>
+            <span id="btn-collection-text">Koleksi</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: SESSION SELECTION ==================== -->
+    <section id="screen-session" class="screen px-4 py-2">
+      <div class="premium-panel w-full max-w-lg p-5 sm:p-6 flex flex-col items-center gap-4">
+        <div class="flex items-center gap-3">
+          <div id="session-mascot" class="w-16 h-16 shrink-0 mascot-idle"></div>
+          <h2 id="session-title" class="text-2xl sm:text-3xl font-bold" style="color: var(--c-ink);">Pilih Permainan</h2>
+        </div>
+
+        <div class="w-full grid grid-cols-2 gap-3 sm:gap-4">
+          <button onclick="startSession(5)" class="gloss-btn btn-lime p-4 rounded-3xl flex flex-col items-center gap-1.5">
+            <span id="opt-5-q" class="text-lg sm:text-xl font-bold">5 Soalan</span>
+            <span id="badge-5-q" class="px-3 py-0.5 rounded-full bg-white/80 text-xs font-bold" style="color: var(--c-ink);">Mudah</span>
+          </button>
+
+          <button onclick="startSession(10)" class="gloss-btn btn-blue p-4 rounded-3xl flex flex-col items-center gap-1.5">
+            <span id="opt-10-q" class="text-lg sm:text-xl font-bold">10 Soalan</span>
+            <span id="badge-10-q" class="px-3 py-0.5 rounded-full bg-white/25 text-xs font-bold text-white">Sederhana</span>
+          </button>
+
+          <button onclick="startSession(20)" class="gloss-btn btn-orange p-4 rounded-3xl flex flex-col items-center gap-1.5">
+            <span id="opt-20-q" class="text-lg sm:text-xl font-bold">20 Soalan</span>
+            <span id="badge-20-q" class="px-3 py-0.5 rounded-full bg-white/25 text-xs font-bold text-white">Mencabar</span>
+          </button>
+
+          <button onclick="startSession(0)" class="gloss-btn btn-pink p-4 rounded-3xl flex flex-col items-center gap-1.5">
+            <span id="opt-free-play" class="text-lg sm:text-xl font-bold">Main Bebas</span>
+            <span id="badge-free-play" class="px-3 py-0.5 rounded-full bg-white/25 text-xs font-bold text-white">Tanpa Had</span>
+          </button>
+        </div>
+
+        <button onclick="goHome()" class="gloss-btn btn-purple px-6 py-2.5 rounded-2xl font-bold text-sm sm:text-base mt-1">
+          <span id="btn-session-back">Kembali ke Menu</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: GAMEPLAY ==================== -->
+    <section id="screen-game" class="screen px-3 sm:px-4 py-1 justify-start">
+      <div class="w-full max-w-2xl flex flex-col items-center gap-3 flex-1 min-h-0">
+        <!-- Question Prompt Card -->
+        <div class="premium-panel w-full px-3.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-2.5 shrink-0">
+          <div id="game-mascot" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0"></div>
+          <div class="flex-1 min-w-0 text-left">
+            <div id="prompt-main" class="font-bold text-sm sm:text-lg leading-snug" style="color: var(--c-ink);"></div>
+            <div id="prompt-sub" class="font-semibold text-xs sm:text-sm mt-0.5" style="color: var(--c-purple-dark);"></div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="speakCurrentPrompt()" class="gloss-btn btn-orange speak-pulse w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0" aria-label="Dengar Soalan">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#ffffff"/>
+                <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              </svg>
+            </button>
+            <div id="target-shape-badge" class="hidden w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white border-2 border-purple-200 shadow-inner items-center justify-center p-1.5 shrink-0"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Interactive Stage -->
+        <div id="game-stage" class="w-full flex-1 min-h-0 flex flex-col items-center justify-center relative"></div>
+      </div>
+
+      <!-- Floating Feedback Toast -->
+      <div id="feedback-banner" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 px-7 py-3.5 rounded-full border-4 border-white font-bold text-xl sm:text-2xl text-white shadow-2xl pointer-events-none"></div>
+    </section>
+
+    <!-- ==================== SCREEN 4: COLLECTION ==================== -->
+    <section id="screen-collection" class="screen px-3 sm:px-5 py-2 justify-start">
+      <div class="premium-panel w-full max-w-4xl flex-1 min-h-0 flex flex-col p-4 sm:p-5 overflow-hidden">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b-2 border-purple-100 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div id="collection-mascot" class="w-12 h-12 shrink-0"></div>
+            <h2 id="collection-title" class="text-xl sm:text-2xl font-bold" style="color: var(--c-ink);">Koleksi</h2>
+          </div>
+          <button onclick="goHome()" class="gloss-btn btn-pink px-4 py-2 rounded-2xl font-bold text-sm">
+            <span id="btn-collection-back">Kembali</span>
+          </button>
+        </div>
+
+        <div id="collection-grid" class="flex-1 overflow-y-auto nice-scroll pt-4 pb-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 5: INSTRUCTIONS ==================== -->
+    <section id="screen-instructions" class="screen px-4 py-2">
+      <div class="premium-panel w-full max-w-lg p-5 sm:p-6 flex flex-col items-center text-center gap-4">
+        <div class="flex items-center gap-3">
+          <div id="inst-mascot" class="w-16 h-16 shrink-0 mascot-idle"></div>
+          <h2 id="inst-title" class="text-2xl sm:text-3xl font-bold" style="color: var(--c-ink);">Cara Main</h2>
+        </div>
+
+        <p id="inst-desc" class="font-bold text-sm sm:text-base px-2" style="color: var(--c-ink);">
+          Padankan makanan dengan bentuk yang betul dan susun makanan mengikut bentuk!
+        </p>
+
+        <!-- Visual SVG + PNG Demo -->
+        <div class="w-full rounded-3xl p-4 flex items-center justify-center gap-4 border-3 border-purple-200" style="background: linear-gradient(135deg, rgba(168,144,255,0.16), rgba(7,189,255,0.16));">
+          <div class="w-24 h-24 rounded-2xl bg-white border-3 border-white shadow-md p-2 food-img-wrap" id="inst-demo-food"></div>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fd7a39" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <polyline points="14 6 20 12 14 18"/>
+          </svg>
+          <div class="w-24 h-24 rounded-2xl bg-white border-3 border-white shadow-md p-2 flex items-center justify-center" id="inst-demo-shape"></div>
+        </div>
+
+        <button onclick="closeInstructions()" class="gloss-btn btn-teal px-8 py-3 rounded-2xl font-bold text-base sm:text-lg">
+          <span id="btn-inst-ok">Faham!</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 6: RESULT ==================== -->
+    <section id="screen-result" class="screen px-4 py-2">
+      <div class="premium-panel w-full max-w-md p-6 flex flex-col items-center text-center gap-4">
+        <div id="result-mascot" class="w-24 h-24 mascot-celebrate"></div>
+        <h2 id="result-title" class="text-2xl sm:text-3xl font-bold" style="color: var(--c-ink);">Permainan Selesai!</h2>
+        <p id="result-msg" class="font-bold text-sm sm:text-base" style="color: var(--c-purple-dark);"></p>
+
+        <div class="w-full grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl p-3 border-2 border-white shadow-md" style="background: #f5e45f;">
+            <div id="res-lbl-score" class="text-xs font-bold" style="color: var(--c-ink);">Markah</div>
+            <div id="res-val-score" class="text-2xl font-bold" style="color: var(--c-ink);">0</div>
+          </div>
+          <div class="rounded-2xl p-3 border-2 border-white shadow-md" style="background: #a6e23d;">
+            <div id="res-lbl-correct" class="text-xs font-bold" style="color: var(--c-ink);">Betul</div>
+            <div id="res-val-correct" class="text-2xl font-bold" style="color: var(--c-ink);">0/5</div>
+          </div>
+          <div class="rounded-2xl p-3 border-2 border-white shadow-md" style="background: #07bdff;">
+            <div id="res-lbl-acc" class="text-xs font-bold text-white">Ketepatan</div>
+            <div id="res-val-acc" class="text-2xl font-bold text-white">100%</div>
+          </div>
+        </div>
+
+        <div class="w-full flex flex-col sm:flex-row gap-3 mt-1">
+          <button onclick="playAgain()" class="gloss-btn btn-teal flex-1 py-3.5 rounded-2xl font-bold text-base">
+            <span id="btn-play-again">Main Lagi</span>
+          </button>
+          <button onclick="goHome()" class="gloss-btn btn-orange flex-1 py-3.5 rounded-2xl font-bold text-base">
+            <span id="btn-result-home">Kembali ke Menu</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FIXED FOOTER -->
+    <footer class="w-full text-center py-1.5 text-xs font-bold text-white/95 drop-shadow shrink-0 pointer-events-none">
+      Kinder Klub | All Rights Reserved
+    </footer>
+  </div>
+</div>
+
+<script>
+// ==================== LANGUAGE & TRANSLATIONS ====================
+const I18N = {
+  bm: {
+    title: 'Makanan & Bentuk',
+    subtitle: 'Jom kenal bentuk melalui makanan yang menyeronokkan!',
+    start: 'Mula Main',
+    collection: 'Koleksi',
+    chooseGame: 'Pilih Permainan',
+    q5: '5 Soalan',
+    q10: '10 Soalan',
+    q20: '20 Soalan',
+    freePlay: 'Main Bebas',
+    easy: 'Mudah',
+    medium: 'Sederhana',
+    challenging: 'Mencabar',
+    endless: 'Tanpa Had',
+    backMenu: 'Kembali ke Menu',
+    back: 'Kembali',
+    howToPlay: 'Cara Main',
+    instDesc: 'Padankan makanan dengan bentuk yang betul dan susun makanan mengikut bentuk!',
+    gotIt: 'Faham!',
+    questionHud: 'Soalan:',
+    freeHud: 'Main Bebas',
+    great: 'Hebat! +10',
+    tryAgain: 'Cuba lagi!',
+    gameComplete: 'Permainan Selesai!',
+    playAgain: 'Main Lagi',
+    score: 'Markah',
+    correct: 'Betul',
+    accuracy: 'Ketepatan',
+    encourageHigh: 'Syabas! Kamu sangat bijak mengenal bentuk makanan!',
+    encourageMid: 'Bagus sekali! Teruskan bermain untuk jadi lebih hebat!',
+    encourageLow: 'Usaha yang baik! Jom cuba lagi bersama Kiki!',
+    findPrompt: (shape) => `Cari makanan berbentuk ${shape.toLowerCase()}!`,
+    findSub: 'Tekan makanan yang betul.',
+    matchPrompt: (shape) => `Padankan makanan berbentuk ${shape.toLowerCase()}!`,
+    matchSub: 'Seret atau tekan makanan yang sepadan.',
+    sortPrompt: 'Susun makanan ikut bentuk yang betul!',
+    sortSub: 'Tekan makanan, kemudian tekan bentuknya.',
+    choosePrompt: (food) => `${food} ini berbentuk apa?`,
+    chooseSub: 'Tekan bentuk yang betul.',
+    basketPrompt: (shape) => `Masukkan makanan berbentuk ${shape.toLowerCase()} ke dalam bakul!`,
+    basketSub: 'Tekan makanan yang betul.',
+    basketLabel: (shape) => `Bakul ${shape}`,
+    countPrompt: (shape) => `Berapa makanan berbentuk ${shape.toLowerCase()}?`,
+    countSub: 'Kira dan tekan nombor yang betul.',
+    connectPrompt: 'Sambungkan makanan ke bentuk yang sepadan!',
+    connectSub: 'Tarik garisan dari makanan ke bentuk.',
+    huntPrompt: (shape) => `Cari semua makanan berbentuk ${shape.toLowerCase()}!`,
+    huntSub: 'Tekan semua makanan yang sepadan.'
+  },
+  en: {
+    title: 'Food & Shape Adventure',
+    subtitle: "Let's learn shapes through fun food!",
+    start: 'Start Playing',
+    collection: 'Collection',
+    chooseGame: 'Choose a Game',
+    q5: '5 Questions',
+    q10: '10 Questions',
+    q20: '20 Questions',
+    freePlay: 'Free Play',
+    easy: 'Easy',
+    medium: 'Medium',
+    challenging: 'Challenging',
+    endless: 'Endless',
+    backMenu: 'Back to Menu',
+    back: 'Back',
+    howToPlay: 'How to Play',
+    instDesc: 'Match food with the correct shape and sort food by shape!',
+    gotIt: 'Got it!',
+    questionHud: 'Question:',
+    freeHud: 'Free Play',
+    great: 'Great! +10',
+    tryAgain: 'Try again!',
+    gameComplete: 'Game Complete!',
+    playAgain: 'Play Again',
+    score: 'Score',
+    correct: 'Correct',
+    accuracy: 'Accuracy',
+    encourageHigh: 'Awesome job! You are a Food & Shape superstar!',
+    encourageMid: 'Great effort! Keep playing to become even better!',
+    encourageLow: 'Nice try! Let’s play again with Kiki!',
+    findPrompt: (shape) => `Find the food shaped like a ${shape.toLowerCase()}!`,
+    findSub: 'Tap the correct food.',
+    matchPrompt: (shape) => `Match the ${shape.toLowerCase()}-shaped food!`,
+    matchSub: 'Drag or tap the matching food.',
+    sortPrompt: 'Sort each food into its matching shape!',
+    sortSub: 'Tap a food, then tap its shape.',
+    choosePrompt: (food) => `What shape is this ${food.toLowerCase()}?`,
+    chooseSub: 'Tap the correct shape.',
+    basketPrompt: (shape) => `Put the ${shape.toLowerCase()}-shaped food into the basket!`,
+    basketSub: 'Tap the matching foods.',
+    basketLabel: (shape) => `${shape} Basket`,
+    countPrompt: (shape) => `How many foods are ${shape.toLowerCase()}-shaped?`,
+    countSub: 'Count and tap the right number.',
+    connectPrompt: 'Connect each food to its matching shape!',
+    connectSub: 'Drag a line from the food to the shape.',
+    huntPrompt: (shape) => `Find all the ${shape.toLowerCase()}-shaped foods!`,
+    huntSub: 'Tap all matching foods.'
+  }
+};
+
+// ==================== CUTE ANIMATED 3D SHAPES (STRICT PALETTE) ====================
+const SHAPES_DATA = {
+  circle: {
+    id: 'circle',
+    bm: 'Bulat',
+    en: 'Circle',
+    color: '#ff68bd',
+    svg: `<svg viewBox="0 0 100 100" class="w-full h-full cute-shape-anim" aria-hidden="true">
+      <defs>
+        <radialGradient id="gCircle" cx="35%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="#ffa6da"/>
+          <stop offset="65%" stop-color="#ff68bd"/>
+          <stop offset="100%" stop-color="#d94197"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="54" r="40" fill="#d94197"/>
+      <circle cx="50" cy="48" r="40" fill="url(#gCircle)" stroke="#ffffff" stroke-width="4.5"/>
+      <ellipse cx="36" cy="28" rx="13" ry="7" fill="#ffffff" opacity="0.45" transform="rotate(-22 36 28)"/>
+      <g class="cute-eye-blink">
+        <circle cx="37" cy="47" r="6" fill="#ffffff"/>
+        <circle cx="38" cy="47" r="3.4" fill="#2b1e4a"/>
+        <circle cx="36.5" cy="45.5" r="1.2" fill="#ffffff"/>
+        <circle cx="63" cy="47" r="6" fill="#ffffff"/>
+        <circle cx="62" cy="47" r="3.4" fill="#2b1e4a"/>
+        <circle cx="60.5" cy="45.5" r="1.2" fill="#ffffff"/>
+      </g>
+      <ellipse cx="29" cy="55" rx="4.5" ry="2.6" fill="#ffffff" opacity="0.42"/>
+      <ellipse cx="71" cy="55" rx="4.5" ry="2.6" fill="#ffffff" opacity="0.42"/>
+      <path d="M41 58 Q50 67 59 58" fill="none" stroke="#2b1e4a" stroke-width="3.6" stroke-linecap="round"/>
+    </svg>`
+  },
+  triangle: {
+    id: 'triangle',
+    bm: 'Segi tiga',
+    en: 'Triangle',
+    color: '#00c69e',
+    svg: `<svg viewBox="0 0 100 100" class="w-full h-full cute-shape-anim" aria-hidden="true">
+      <defs>
+        <linearGradient id="gTri" x1="25%" y1="10%" x2="80%" y2="95%">
+          <stop offset="0%" stop-color="#4ef2cf"/>
+          <stop offset="60%" stop-color="#00c69e"/>
+          <stop offset="100%" stop-color="#009475"/>
+        </linearGradient>
+      </defs>
+      <path d="M50 16 L88 86 Q90 91 84 91 L16 91 Q10 91 12 86 Z" fill="#009475"/>
+      <path d="M50 10 L88 80 Q90 85 84 85 L16 85 Q10 85 12 80 Z" fill="url(#gTri)" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"/>
+      <ellipse cx="43" cy="36" rx="9" ry="4.5" fill="#ffffff" opacity="0.4" transform="rotate(-55 43 36)"/>
+      <g class="cute-eye-blink">
+        <circle cx="40" cy="59" r="5.5" fill="#ffffff"/>
+        <circle cx="41" cy="59" r="3.1" fill="#2b1e4a"/>
+        <circle cx="39.8" cy="57.7" r="1.1" fill="#ffffff"/>
+        <circle cx="60" cy="59" r="5.5" fill="#ffffff"/>
+        <circle cx="59" cy="59" r="3.1" fill="#2b1e4a"/>
+        <circle cx="57.8" cy="57.7" r="1.1" fill="#ffffff"/>
+      </g>
+      <ellipse cx="32" cy="66" rx="4" ry="2.2" fill="#ff68bd" opacity="0.55"/>
+      <ellipse cx="68" cy="66" rx="4" ry="2.2" fill="#ff68bd" opacity="0.55"/>
+      <path d="M43 68 Q50 75 57 68" fill="none" stroke="#2b1e4a" stroke-width="3.4" stroke-linecap="round"/>
+    </svg>`
+  },
+  square: {
+    id: 'square',
+    bm: 'Segi empat sama',
+    en: 'Square',
+    color: '#fd7a39',
+    svg: `<svg viewBox="0 0 100 100" class="w-full h-full cute-shape-anim" aria-hidden="true">
+      <defs>
+        <linearGradient id="gSq" x1="20%" y1="10%" x2="80%" y2="95%">
+          <stop offset="0%" stop-color="#ffaa7a"/>
+          <stop offset="60%" stop-color="#fd7a39"/>
+          <stop offset="100%" stop-color="#d6581a"/>
+        </linearGradient>
+      </defs>
+      <rect x="14" y="18" width="72" height="72" rx="16" fill="#d6581a"/>
+      <rect x="14" y="12" width="72" height="72" rx="16" fill="url(#gSq)" stroke="#ffffff" stroke-width="4.5"/>
+      <rect x="24" y="20" width="32" height="9" rx="4.5" fill="#ffffff" opacity="0.42"/>
+      <g class="cute-eye-blink">
+        <circle cx="38" cy="48" r="5.8" fill="#ffffff"/>
+        <circle cx="39" cy="48" r="3.3" fill="#2b1e4a"/>
+        <circle cx="37.6" cy="46.6" r="1.2" fill="#ffffff"/>
+        <circle cx="62" cy="48" r="5.8" fill="#ffffff"/>
+        <circle cx="61" cy="48" r="3.3" fill="#2b1e4a"/>
+        <circle cx="59.6" cy="46.6" r="1.2" fill="#ffffff"/>
+      </g>
+      <ellipse cx="30" cy="56" rx="4.2" ry="2.4" fill="#f5e45f" opacity="0.65"/>
+      <ellipse cx="70" cy="56" rx="4.2" ry="2.4" fill="#f5e45f" opacity="0.65"/>
+      <path d="M42 59 Q50 67 58 59" fill="none" stroke="#2b1e4a" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>`
+  },
+  rectangle: {
+    id: 'rectangle',
+    bm: 'Segi empat tepat',
+    en: 'Rectangle',
+    color: '#07bdff',
+    svg: `<svg viewBox="0 0 100 100" class="w-full h-full cute-shape-anim" aria-hidden="true">
+      <defs>
+        <linearGradient id="gRect" x1="15%" y1="15%" x2="85%" y2="90%">
+          <stop offset="0%" stop-color="#6ce0ff"/>
+          <stop offset="60%" stop-color="#07bdff"/>
+          <stop offset="100%" stop-color="#008cc4"/>
+        </linearGradient>
+      </defs>
+      <rect x="8" y="29" width="84" height="50" rx="14" fill="#008cc4"/>
+      <rect x="8" y="23" width="84" height="50" rx="14" fill="url(#gRect)" stroke="#ffffff" stroke-width="4.5"/>
+      <rect x="18" y="30" width="40" height="8" rx="4" fill="#ffffff" opacity="0.45"/>
+      <g class="cute-eye-blink">
+        <circle cx="37" cy="48" r="5.5" fill="#ffffff"/>
+        <circle cx="38" cy="48" r="3.1" fill="#2b1e4a"/>
+        <circle cx="36.8" cy="46.8" r="1.1" fill="#ffffff"/>
+        <circle cx="63" cy="48" r="5.5" fill="#ffffff"/>
+        <circle cx="62" cy="48" r="3.1" fill="#2b1e4a"/>
+        <circle cx="60.8" cy="46.8" r="1.1" fill="#ffffff"/>
+      </g>
+      <ellipse cx="28" cy="55" rx="4" ry="2.2" fill="#ff68bd" opacity="0.55"/>
+      <ellipse cx="72" cy="55" rx="4" ry="2.2" fill="#ff68bd" opacity="0.55"/>
+      <path d="M43 56 Q50 63 57 56" fill="none" stroke="#2b1e4a" stroke-width="3.4" stroke-linecap="round"/>
+    </svg>`
+  },
+  oval: {
+    id: 'oval',
+    bm: 'Bujur',
+    en: 'Oval',
+    color: '#a890ff',
+    svg: `<svg viewBox="0 0 100 100" class="w-full h-full cute-shape-anim" aria-hidden="true">
+      <defs>
+        <radialGradient id="gOval" cx="35%" cy="28%" r="68%">
+          <stop offset="0%" stop-color="#d2c4ff"/>
+          <stop offset="62%" stop-color="#a890ff"/>
+          <stop offset="100%" stop-color="#7d61e6"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="50" cy="54" rx="31" ry="42" fill="#7d61e6"/>
+      <ellipse cx="50" cy="48" rx="31" ry="42" fill="url(#gOval)" stroke="#ffffff" stroke-width="4.5"/>
+      <ellipse cx="38" cy="27" rx="10" ry="6" fill="#ffffff" opacity="0.45" transform="rotate(-28 38 27)"/>
+      <g class="cute-eye-blink">
+        <circle cx="39" cy="48" r="5.5" fill="#ffffff"/>
+        <circle cx="40" cy="48" r="3.1" fill="#2b1e4a"/>
+        <circle cx="38.8" cy="46.8" r="1.1" fill="#ffffff"/>
+        <circle cx="61" cy="48" r="5.5" fill="#ffffff"/>
+        <circle cx="60" cy="48" r="3.1" fill="#2b1e4a"/>
+        <circle cx="58.8" cy="46.8" r="1.1" fill="#ffffff"/>
+      </g>
+      <ellipse cx="31" cy="56" rx="4" ry="2.2" fill="#ff68bd" opacity="0.55"/>
+      <ellipse cx="69" cy="56" rx="4" ry="2.2" fill="#ff68bd" opacity="0.55"/>
+      <path d="M42 59 Q50 67 58 59" fill="none" stroke="#2b1e4a" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>`
+  }
+};
+
+// ==================== FOOD POOL (ALL 21 USER PNG ASSETS) ====================
+const FOOD_POOL = [
+  { id: 'apple', bm: 'Epal', en: 'Apple', shape: 'circle', img: 'https://imglink.cc/cdn/PiF3_i79So.png' },
+  { id: 'orange', bm: 'Oren', en: 'Orange', shape: 'circle', img: 'https://imglink.cc/cdn/uiaRtztNR2.png' },
+  { id: 'tomato', bm: 'Tomato', en: 'Tomato', shape: 'circle', img: 'https://imglink.cc/cdn/G5AP0WNfiu.png' },
+  { id: 'pumpkin', bm: 'Labu', en: 'Pumpkin', shape: 'circle', img: 'https://imglink.cc/cdn/y8j8PKhPYK.png' },
+  { id: 'strawberry', bm: 'Strawberi', en: 'Strawberry', shape: 'triangle', img: 'https://imglink.cc/cdn/UI65xoIOyO.png' },
+  { id: 'grapes', bm: 'Anggur', en: 'Grapes', shape: 'triangle', img: 'https://imglink.cc/cdn/7HzHJDUhJS.png' },
+  { id: 'broccoli', bm: 'Brokoli', en: 'Broccoli', shape: 'circle', img: 'https://imglink.cc/cdn/Xnj6RnPRCk.png' },
+  { id: 'mushroom', bm: 'Cendawan', en: 'Mushroom', shape: 'circle', img: 'https://imglink.cc/cdn/a6bpwO-Uxv.png' },
+  { id: 'watermelon_slice', bm: 'Tembikai', en: 'Watermelon', shape: 'triangle', img: 'https://imglink.cc/cdn/oF1jNu399i.png' },
+  { id: 'cheese_slice', bm: 'Keju', en: 'Cheese', shape: 'triangle', img: 'https://imglink.cc/cdn/b03gJ3sf5p.png' },
+  { id: 'pizza_slice', bm: 'Piza', en: 'Pizza', shape: 'triangle', img: 'https://imglink.cc/cdn/dwrJ-fK2-P.png' },
+  { id: 'egg', bm: 'Telur', en: 'Egg', shape: 'oval', img: 'https://imglink.cc/cdn/OZ59EBx7M6.png' },
+  { id: 'lemon', bm: 'Lemon', en: 'Lemon', shape: 'oval', img: 'https://imglink.cc/cdn/76F_U5Riha.png' },
+  { id: 'pineapple', bm: 'Nanas', en: 'Pineapple', shape: 'oval', img: 'https://imglink.cc/cdn/8u56_zq9sh.png' },
+  { id: 'eggplant', bm: 'Terung', en: 'Eggplant', shape: 'oval', img: 'https://imglink.cc/cdn/8IfhE8ixZG.png' },
+  { id: 'banana', bm: 'Pisang', en: 'Banana', shape: 'oval', img: 'https://imglink.cc/cdn/ICBQM419qX.png' },
+  { id: 'chili', bm: 'Cili', en: 'Chili', shape: 'oval', img: 'https://imglink.cc/cdn/KmCppiipia.png' },
+  { id: 'bread_slice', bm: 'Roti', en: 'Bread', shape: 'square', img: 'https://imglink.cc/cdn/QZ9Pb60waG.png' },
+  { id: 'milk_carton', bm: 'Susu', en: 'Milk', shape: 'rectangle', img: 'https://imglink.cc/cdn/4fx3VRRvSA.png' },
+  { id: 'corn', bm: 'Jagung', en: 'Corn', shape: 'oval', img: 'https://imglink.cc/cdn/eAEcocVwbm.png' },
+  { id: 'cucumber', bm: 'Timun', en: 'Cucumber', shape: 'rectangle', img: 'https://imglink.cc/cdn/coP_cekUz9.png' }
+];
+
+// Only unmistakable silhouettes appear in gameplay quizzes
+const QUIZ_CLEAR_IDS = new Set([
+  'apple', 'orange', 'tomato', 'pumpkin',
+  'watermelon_slice', 'cheese_slice', 'pizza_slice',
+  'lemon', 'pineapple', 'eggplant',
+  'bread_slice',
+  'milk_carton'
+]);
+const QUIZ_FOOD_POOL = FOOD_POOL.filter(f => QUIZ_CLEAR_IDS.has(f.id));
+
+const preloadedImages = [];
+function preloadAllFoodAssets() {
+  FOOD_POOL.forEach(item => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = item.img;
+    preloadedImages.push(img);
+  });
+}
+
+function getFoodImgHTML(food) {
+  return `<img src="${food.img}" alt="${food[currentLang]}" decoding="async" fetchpriority="high" draggable="false" />`;
+}
+
+// ==================== MASCOT: KIKI THE SUN BEAR (INLINE SVG) ====================
+function getMascotSVG(mood = 'happy') {
+  const mouth = mood === 'celebrate'
+    ? `<path d="M40 60 Q50 72 60 60 Z" fill="#ff68bd" stroke="#2b1e4a" stroke-width="2.6" stroke-linejoin="round"/>`
+    : mood === 'try'
+      ? `<circle cx="50" cy="63" r="4" fill="#2b1e4a"/>`
+      : `<path d="M42 61 Q50 68 58 61" fill="none" stroke="#2b1e4a" stroke-width="3" stroke-linecap="round"/>`;
+
+  return `<svg viewBox="0 0 100 100" class="w-full h-full" aria-hidden="true">
+    <defs>
+      <radialGradient id="kikiFur" cx="40%" cy="32%" r="65%">
+        <stop offset="0%" stop-color="#8b5a3c"/>
+        <stop offset="70%" stop-color="#5e3a24"/>
+        <stop offset="100%" stop-color="#3e2313"/>
+      </radialGradient>
+      <radialGradient id="kikiSnout" cx="45%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#fff4ad"/>
+        <stop offset="100%" stop-color="#f5e45f"/>
+      </radialGradient>
+    </defs>
+    <!-- Ears -->
+    <circle cx="23" cy="26" r="14" fill="#5e3a24" stroke="#ffffff" stroke-width="3"/>
+    <circle cx="23" cy="26" r="7.5" fill="#f5e45f"/>
+    <circle cx="77" cy="26" r="14" fill="#5e3a24" stroke="#ffffff" stroke-width="3"/>
+    <circle cx="77" cy="26" r="7.5" fill="#f5e45f"/>
+    <!-- Head -->
+    <circle cx="50" cy="53" r="37" fill="url(#kikiFur)" stroke="#ffffff" stroke-width="3.5"/>
+    <!-- Snout -->
+    <ellipse cx="50" cy="60" rx="19" ry="15" fill="url(#kikiSnout)"/>
+    <!-- Eyes -->
+    <g class="cute-eye-blink">
+      <circle cx="35" cy="46" r="5.5" fill="#2b1e4a"/>
+      <circle cx="33.5" cy="44" r="2" fill="#ffffff"/>
+      <circle cx="65" cy="46" r="5.5" fill="#2b1e4a"/>
+      <circle cx="63.5" cy="44" r="2" fill="#ffffff"/>
+    </g>
+    <!-- Cheeks -->
+    <ellipse cx="26" cy="56" rx="5.5" ry="3.2" fill="#ff68bd" opacity="0.72"/>
+    <ellipse cx="74" cy="56" rx="5.5" ry="3.2" fill="#ff68bd" opacity="0.72"/>
+    <!-- Nose -->
+    <ellipse cx="50" cy="53" rx="6" ry="4.5" fill="#2b1e4a"/>
+    <ellipse cx="48.5" cy="51.8" rx="2" ry="1.2" fill="#ffffff" opacity="0.6"/>
+    ${mouth}
+  </svg>`;
+}
+
+function updateAllMascots(mood = 'happy') {
+  const ids = ['home-mascot', 'session-mascot', 'game-mascot', 'collection-mascot', 'inst-mascot', 'result-mascot'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = getMascotSVG(mood);
+  });
+}
+
+function mascotReact(mood) {
+  const el = document.getElementById('game-mascot');
+  if (!el) return;
+  el.innerHTML = getMascotSVG(mood);
+  el.classList.remove('mascot-celebrate', 'wrong-wobble');
+  void el.offsetWidth;
+  if (mood === 'celebrate') el.classList.add('mascot-celebrate');
+  if (mood === 'try') el.classList.add('wrong-wobble');
+}
+
+// ==================== AUDIO & FRIENDLY AI VOICE (MALAYSIAN BM / EN) ====================
+let soundEnabled = true;
+let audioCtx = null;
+let cachedVoices = [];
+let currentSpeechText = '';
+
+function loadVoices() {
+  if ('speechSynthesis' in window) {
+    cachedVoices = window.speechSynthesis.getVoices() || [];
+  }
+}
+if ('speechSynthesis' in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function playTone(freq, duration = 0.14, type = 'sine', vol = 0.16) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+function playCorrectChime() {
+  playTone(523.25, 0.12, 'triangle', 0.18);
+  setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.18), 90);
+  setTimeout(() => playTone(783.99, 0.22, 'triangle', 0.2), 180);
+}
+
+function playWrongChime() {
+  playTone(300, 0.16, 'sine', 0.14);
+  setTimeout(() => playTone(250, 0.18, 'sine', 0.12), 120);
+}
+
+function speakText(text) {
+  currentSpeechText = text;
+  if (!soundEnabled || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
+
+    if (currentLang === 'bm') {
+      utter.lang = 'ms-MY';
+      const msVoice = voices.find(v => {
+        const l = (v.lang || '').toLowerCase();
+        const n = (v.name || '').toLowerCase();
+        return (l.startsWith('ms') || n.includes('malay') || n.includes('melayu')) && !l.startsWith('id') && !n.includes('indones');
+      });
+      if (msVoice) utter.voice = msVoice;
+      utter.pitch = 1.18;
+      utter.rate = 0.96;
+    } else {
+      utter.lang = 'en-GB';
+      const enVoice = voices.find(v => {
+        const l = (v.lang || '').toLowerCase();
+        const n = (v.name || '').toLowerCase();
+        return (l.startsWith('en-gb') || l.startsWith('en-us') || l.startsWith('en-au')) && (n.includes('samantha') || n.includes('karen') || n.includes('female') || n.includes('google') || n.includes('natural'));
+      }) || voices.find(v => (v.lang || '').toLowerCase().startsWith('en'));
+      if (enVoice) utter.voice = enVoice;
+      utter.pitch = 1.16;
+      utter.rate = 0.95;
+    }
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+function speakCurrentPrompt() {
+  if (currentSpeechText) speakText(currentSpeechText);
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+  document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+  if (!soundEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (soundEnabled) playTone(587.33, 0.1, 'triangle', 0.15);
+}
+
+// ==================== STATE & NAVIGATION ====================
+let currentLang = localStorage.getItem('kinderKlub_makananBentuk_lang') || 'bm';
+let previousScreenId = 'screen-home';
+let currentScreenId = 'screen-home';
+
+let sessionTotalQuestions = 5; // 0 = Free Play
+let sessionQuestionsAnswered = 0;
+let sessionCorrectCount = 0;
+let sessionScore = 0;
+let isLocked = false;
+let lastModes = [];
+let lastTaskKey = '';
+let activeConnectDrag = null;
+
+function showScreen(screenId) {
+  previousScreenId = currentScreenId;
+  currentScreenId = screenId;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(screenId);
+  if (target) target.classList.add('active');
+
+  const isGame = screenId === 'screen-game';
+  const hud = document.getElementById('gameplay-hud');
+  const homeBtn = document.getElementById('btn-home');
+  hud.classList.toggle('hidden', !isGame);
+  hud.classList.toggle('flex', isGame);
+  homeBtn.classList.toggle('hidden', screenId === 'screen-home');
+  homeBtn.classList.toggle('flex', screenId !== 'screen-home');
+
+  if (!isGame && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+function goHome() {
+  playTone(520, 0.08, 'triangle', 0.12);
+  showScreen('screen-home');
+}
+
+function openInstructions() {
+  playTone(540, 0.08, 'triangle', 0.12);
+  const demoFood = FOOD_POOL.find(f => f.id === 'orange') || FOOD_POOL[0];
+  document.getElementById('inst-demo-food').innerHTML = getFoodImgHTML(demoFood);
+  document.getElementById('inst-demo-shape').innerHTML = SHAPES_DATA.circle.svg;
+  showScreen('screen-instructions');
+}
+
+function closeInstructions() {
+  playTone(540, 0.08, 'triangle', 0.12);
+  showScreen(previousScreenId && previousScreenId !== 'screen-instructions' ? previousScreenId : 'screen-home');
+}
+
+function openCollection() {
+  playTone(560, 0.08, 'triangle', 0.12);
+  renderCollectionGrid();
+  showScreen('screen-collection');
+}
+
+function renderCollectionGrid() {
+  const grid = document.getElementById('collection-grid');
+  grid.innerHTML = '';
+  FOOD_POOL.forEach(food => {
+    const sh = SHAPES_DATA[food.shape];
+    const card = document.createElement('div');
+    card.className = 'bg-white rounded-3xl border-3 border-purple-100 shadow-md p-3 flex flex-col items-center gap-2 transition-transform hover:scale-105';
+    card.innerHTML = `
+      <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl p-2 flex items-center justify-center food-img-wrap" style="background: rgba(245, 228, 95, 0.2);">
+        ${getFoodImgHTML(food)}
+      </div>
+      <div class="font-bold text-sm sm:text-base text-center" style="color: var(--c-ink);">${food[currentLang]}</div>
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 border border-purple-100">
+        <div class="w-6 h-6 shrink-0">${sh.svg}</div>
+        <span class="text-xs font-bold" style="color: var(--c-ink);">${sh[currentLang]}</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === 'bm' ? 'en' : 'bm';
+  localStorage.setItem('kinderKlub_makananBentuk_lang', currentLang);
+  playTone(620, 0.09, 'triangle', 0.14);
+  applyTranslations();
+  if (currentScreenId === 'screen-collection') renderCollectionGrid();
+  if (currentScreenId === 'screen-game') loadNextTask();
+}
+
+function applyTranslations() {
+  const t = I18N[currentLang];
+  document.documentElement.lang = currentLang === 'bm' ? 'ms' : 'en';
+  document.getElementById('lang-label').textContent = currentLang === 'bm' ? 'BM' : 'EN';
+  document.getElementById('home-title').textContent = t.title;
+  document.getElementById('home-subtitle').textContent = t.subtitle;
+  document.getElementById('btn-start-text').textContent = t.start;
+  document.getElementById('btn-collection-text').textContent = t.collection;
+  document.getElementById('session-title').textContent = t.chooseGame;
+  document.getElementById('opt-5-q').textContent = t.q5;
+  document.getElementById('opt-10-q').textContent = t.q10;
+  document.getElementById('opt-20-q').textContent = t.q20;
+  document.getElementById('opt-free-play').textContent = t.freePlay;
+  document.getElementById('badge-5-q').textContent = t.easy;
+  document.getElementById('badge-10-q').textContent = t.medium;
+  document.getElementById('badge-20-q').textContent = t.challenging;
+  document.getElementById('badge-free-play').textContent = t.endless;
+  document.getElementById('btn-session-back').textContent = t.backMenu;
+  document.getElementById('collection-title').textContent = t.collection;
+  document.getElementById('btn-collection-back').textContent = t.back;
+  document.getElementById('inst-title').textContent = t.howToPlay;
+  document.getElementById('inst-desc').textContent = t.instDesc;
+  document.getElementById('btn-inst-ok').textContent = t.gotIt;
+  document.getElementById('result-title').textContent = t.gameComplete;
+  document.getElementById('res-lbl-score').textContent = t.score;
+  document.getElementById('res-lbl-correct').textContent = t.correct;
+  document.getElementById('res-lbl-acc').textContent = t.accuracy;
+  document.getElementById('btn-play-again').textContent = t.playAgain;
+  document.getElementById('btn-result-home').textContent = t.backMenu;
+  updateHud();
+}
+
+function updateHud() {
+  const t = I18N[currentLang];
+  document.getElementById('hud-score').textContent = sessionScore;
+  if (sessionTotalQuestions === 0) {
+    document.getElementById('hud-progress').textContent = `${t.freeHud} (${sessionQuestionsAnswered + 1})`;
+  } else {
+    const shown = Math.min(sessionQuestionsAnswered + 1, sessionTotalQuestions);
+    document.getElementById('hud-progress').textContent = `${t.questionHud} ${shown}/${sessionTotalQuestions}`;
+  }
+}
+
+// ==================== RANDOMIZATION HELPERS ====================
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getRandomShape(excludeId = null) {
+  const keys = Object.keys(SHAPES_DATA).filter(k => k !== excludeId);
+  return SHAPES_DATA[keys[Math.floor(Math.random() * keys.length)]];
+}
+
+function getContrastingShape(targetId) {
+  const avoidMap = {
+    circle: ['circle', 'oval'],
+    oval: ['oval', 'circle'],
+    square: ['square', 'rectangle'],
+    rectangle: ['rectangle', 'square'],
+    triangle: ['triangle']
+  };
+  const avoid = avoidMap[targetId] || [targetId];
+  const keys = Object.keys(SHAPES_DATA).filter(k => !avoid.includes(k));
+  return SHAPES_DATA[keys[Math.floor(Math.random() * keys.length)]];
+}
+
+// ==================== SESSION & FEEDBACK ====================
+function startSession(count) {
+  playTone(660, 0.12, 'triangle', 0.16);
+  sessionTotalQuestions = count;
+  sessionQuestionsAnswered = 0;
+  sessionCorrectCount = 0;
+  sessionScore = 0;
+  lastModes = [];
+  isLocked = false;
+  showScreen('screen-game');
+  loadNextTask();
+}
+
+function playAgain() {
+  startSession(sessionTotalQuestions);
+}
+
+function showFeedbackBanner(text, isCorrect) {
+  const banner = document.getElementById('feedback-banner');
+  banner.textContent = text;
+  banner.style.background = isCorrect
+    ? 'linear-gradient(180deg, #32e2bd 0%, #00c69e 100%)'
+    : 'linear-gradient(180deg, #ff8fd0 0%, #ff68bd 100%)';
+  banner.classList.remove('hidden');
+  setTimeout(() => banner.classList.add('hidden'), 950);
+}
+
+function advanceAfterAnswer() {
+  if (sessionTotalQuestions > 0 && sessionQuestionsAnswered >= sessionTotalQuestions) {
+    showResultScreen();
+  } else {
+    loadNextTask();
+  }
+}
+
+function triggerCorrect(el) {
+  if (isLocked) return;
+  isLocked = true;
+  if (el) el.classList.add('correct-pop');
+  sessionScore += 10;
+  sessionCorrectCount += 1;
+  sessionQuestionsAnswered += 1;
+  updateHud();
+  mascotReact('celebrate');
+  playCorrectChime();
+  const msg = I18N[currentLang].great;
+  showFeedbackBanner(msg, true);
+  speakText(currentLang === 'bm' ? 'Hebat!' : 'Great!');
+  setTimeout(advanceAfterAnswer, 1100);
+}
+
+function triggerWrong(el) {
+  if (isLocked) return;
+  isLocked = true;
+  if (el) {
+    el.classList.remove('wrong-wobble');
+    void el.offsetWidth;
+    el.classList.add('wrong-wobble');
+  }
+  sessionQuestionsAnswered += 1;
+  updateHud();
+  mascotReact('try');
+  playWrongChime();
+  const msg = I18N[currentLang].tryAgain;
+  showFeedbackBanner(msg, false);
+  speakText(msg);
+  setTimeout(advanceAfterAnswer, 1100);
+}
+
+function showResultScreen() {
+  const t = I18N[currentLang];
+  const acc = sessionQuestionsAnswered > 0 ? Math.round((sessionCorrectCount / sessionQuestionsAnswered) * 100) : 100;
+  document.getElementById('res-val-score').textContent = sessionScore;
+  document.getElementById('res-val-correct').textContent = `${sessionCorrectCount}/${sessionQuestionsAnswered}`;
+  document.getElementById('res-val-acc').textContent = `${acc}%`;
+  document.getElementById('result-msg').textContent = acc >= 80 ? t.encourageHigh : acc >= 50 ? t.encourageMid : t.encourageLow;
+  updateAllMascots('celebrate');
+  playCorrectChime();
+  showScreen('screen-result');
+}
+
+function setPrompt(mainText, subText, shapeBadgeObj = null) {
+  document.getElementById('prompt-main').textContent = mainText;
+  document.getElementById('prompt-sub').textContent = subText;
+  const badge = document.getElementById('target-shape-badge');
+  if (shapeBadgeObj) {
+    badge.innerHTML = shapeBadgeObj.svg;
+    badge.classList.remove('hidden');
+    badge.classList.add('flex');
+  } else {
+    badge.innerHTML = '';
+    badge.classList.add('hidden');
+    badge.classList.remove('flex');
+  }
+  speakText(mainText);
+}
+
+// ==================== DYNAMIC TASK DISPATCHER ====================
+const ALL_MODES = ['find', 'match', 'sort', 'choose', 'basket', 'count', 'connect', 'hunt'];
+
+function loadNextTask() {
+  isLocked = false;
+  activeConnectDrag = null;
+  updateHud();
+  mascotReact('happy');
+  const stage = document.getElementById('game-stage');
+  stage.innerHTML = '';
+
+  const recent = lastModes.slice(-2);
+  const candidates = ALL_MODES.filter(m => !recent.includes(m));
+  const mode = candidates[Math.floor(Math.random() * candidates.length)];
+  lastModes.push(mode);
+
+  switch (mode) {
+    case 'find': setupFindMode(); break;
+    case 'match': setupMatchMode(); break;
+    case 'sort': setupSortMode(); break;
+    case 'choose': setupChooseMode(); break;
+    case 'basket': setupBasketMode(); break;
+    case 'count': setupCountMode(); break;
+    case 'connect': setupConnectMode(); break;
+    case 'hunt': setupHuntMode(); break;
+  }
+}
+
+// ==================== MODE A: FIND THE SHAPE ====================
+function setupFindMode() {
+  const targetShape = getRandomShape();
+  const matchingFoods = QUIZ_FOOD_POOL.filter(f => f.shape === targetShape.id);
+  const correctFood = matchingFoods[Math.floor(Math.random() * matchingFoods.length)];
+  const distractorFoods = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape !== targetShape.id)).slice(0, 3);
+  const choices = shuffleArray([correctFood, ...distractorFoods]);
+
+  const t = I18N[currentLang];
+  setPrompt(t.findPrompt(targetShape[currentLang]), t.findSub, targetShape);
+
+  const stage = document.getElementById('game-stage');
+  const grid = document.createElement('div');
+  grid.className = 'w-full max-w-md grid grid-cols-2 gap-3.5 sm:gap-5 px-2';
+
+  choices.forEach(food => {
+    const card = document.createElement('button');
+    card.className = 'premium-card p-3 sm:p-4 flex flex-col items-center gap-2';
+    card.innerHTML = `
+      <div class="premium-card-inner w-24 h-24 sm:w-28 sm:h-28 p-2 food-img-wrap">${getFoodImgHTML(food)}</div>
+      <span class="px-3 py-0.5 rounded-full bg-white text-xs sm:text-sm font-bold" style="color: var(--c-ink);">${food[currentLang]}</span>
+    `;
+    card.onclick = () => {
+      if (food.shape === targetShape.id) triggerCorrect(card);
+      else triggerWrong(card);
+    };
+    grid.appendChild(card);
+  });
+  stage.appendChild(grid);
+}
+
+// ==================== MODE B: MATCH FOOD TO SHAPE ====================
+function setupMatchMode() {
+  const targetShape = getRandomShape();
+  const otherShape = getContrastingShape(targetShape.id);
+  const correctFood = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape === targetShape.id))[0];
+  const distractorFood = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape === otherShape.id))[0];
+  const pairFoods = shuffleArray([correctFood, distractorFood]);
+
+  const t = I18N[currentLang];
+  setPrompt(t.matchPrompt(targetShape[currentLang]), t.matchSub, targetShape);
+
+  const stage = document.getElementById('game-stage');
+  const wrap = document.createElement('div');
+  wrap.className = 'w-full max-w-md flex flex-col items-center gap-5';
+
+  const row = document.createElement('div');
+  row.className = 'flex items-center justify-center gap-4 sm:gap-6';
+
+  const targetZone = document.createElement('div');
+  targetZone.className = 'shape-card p-4 sm:p-5 flex flex-col items-center gap-2 w-40 sm:w-44';
+  targetZone.innerHTML = `
+    <div class="premium-card-inner w-24 h-24 sm:w-28 sm:h-28 p-3 flex items-center justify-center">${targetShape.svg}</div>
+    <span class="px-3.5 py-0.5 rounded-full bg-white text-sm font-bold" style="color: var(--c-ink);">${targetShape[currentLang]}</span>
+  `;
+
+  pairFoods.forEach(food => {
+    const card = document.createElement('button');
+    card.className = 'premium-card p-3 sm:p-4 flex flex-col items-center gap-2';
+    card.innerHTML = `
+      <div class="premium-card-inner w-24 h-24 sm:w-28 sm:h-28 p-2 food-img-wrap">${getFoodImgHTML(food)}</div>
+      <span class="px-3 py-0.5 rounded-full bg-white text-xs sm:text-sm font-bold" style="color: var(--c-ink);">${food[currentLang]}</span>
+    `;
+    card.onclick = () => {
+      if (food.shape === targetShape.id) triggerCorrect(targetZone);
+      else triggerWrong(card);
+    };
+    row.appendChild(card);
+  });
+
+  wrap.appendChild(row);
+  wrap.appendChild(targetZone);
+  stage.appendChild(wrap);
+}
+
+// ==================== MODE C: SORT FOOD BY SHAPE ====================
+function setupSortMode() {
+  const shapeA = getRandomShape();
+  const shapeB = getContrastingShape(shapeA.id);
+  const foodA = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape === shapeA.id))[0];
+  const foodB = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape === shapeB.id))[0];
+  const items = shuffleArray([foodA, foodB]);
+
+  const t = I18N[currentLang];
+  setPrompt(t.sortPrompt, t.sortSub, null);
+
+  let selectedFood = null;
+  let selectedEl = null;
+  let remaining = items.length;
+
+  const stage = document.getElementById('game-stage');
+  const wrap = document.createElement('div');
+  wrap.className = 'w-full max-w-md flex flex-col items-center gap-5';
+
+  const foodRow = document.createElement('div');
+  foodRow.className = 'flex items-center justify-center gap-4 sm:gap-6';
+
+  items.forEach(food => {
+    const btn = document.createElement('button');
+    btn.className = 'premium-card p-3 flex flex-col items-center gap-1.5';
+    btn.innerHTML = `
+      <div class="premium-card-inner w-20 h-20 sm:w-24 sm:h-24 p-2 food-img-wrap">${getFoodImgHTML(food)}</div>
+      <span class="px-3 py-0.5 rounded-full bg-white text-xs font-bold" style="color: var(--c-ink);">${food[currentLang]}</span>
+    `;
+    btn.onclick = () => {
+      if (isLocked || btn.dataset.done === '1') return;
+      playTone(540, 0.08, 'triangle', 0.12);
+      foodRow.querySelectorAll('button').forEach(b => b.classList.remove('selected-glow'));
+      btn.classList.add('selected-glow');
+      selectedFood = food;
+      selectedEl = btn;
+    };
+    foodRow.appendChild(btn);
+  });
+
+  const shapeRow = document.createElement('div');
+  shapeRow.className = 'grid grid-cols-2 gap-4 w-full px-2';
+
+  [shapeA, shapeB].forEach(sh => {
+    const zone = document.createElement('button');
+    zone.className = 'shape-card p-3.5 flex flex-col items-center gap-2';
+    zone.innerHTML = `
+      <div class="premium-card-inner w-20 h-20 sm:w-24 sm:h-24 p-2.5 flex items-center justify-center">${sh.svg}</div>
+      <span class="px-3 py-0.5 rounded-full bg-white text-xs sm:text-sm font-bold" style="color: var(--c-ink);">${sh[currentLang]}</span>
+    `;
+    zone.onclick = () => {
+      if (isLocked || !selectedFood) return;
+      if (selectedFood.shape === sh.id) {
+        selectedEl.dataset.done = '1';
+        selectedEl.classList.remove('selected-glow');
+        selectedEl.style.opacity = '0.35';
+        selectedEl.style.pointerEvents = 'none';
+        selectedFood = null;
+        selectedEl = null;
+        remaining -= 1;
+        playTone(720, 0.12, 'triangle', 0.16);
+        if (remaining <= 0) triggerCorrect(zone);
+      } else {
+        triggerWrong(zone);
+      }
+    };
+    shapeRow.appendChild(zone);
+  });
+
+  wrap.appendChild(foodRow);
+  wrap.appendChild(shapeRow);
+  stage.appendChild(wrap);
+}
+
+// ==================== MODE D: CHOOSE THE CORRECT SHAPE ====================
+function setupChooseMode() {
+  const chosenFood = QUIZ_FOOD_POOL[Math.floor(Math.random() * QUIZ_FOOD_POOL.length)];
+  const correctShape = SHAPES_DATA[chosenFood.shape];
+  const otherShapes = shuffleArray(Object.values(SHAPES_DATA).filter(s => s.id !== correctShape.id)).slice(0, 2);
+  const shapeChoices = shuffleArray([correctShape, ...otherShapes]);
+
+  const t = I18N[currentLang];
+  setPrompt(t.choosePrompt(chosenFood[currentLang]), t.chooseSub, null);
+
+  const stage = document.getElementById('game-stage');
+  const wrap = document.createElement('div');
+  wrap.className = 'w-full max-w-md flex flex-col items-center gap-5';
+
+  const hero = document.createElement('div');
+  hero.className = 'premium-card p-4 flex flex-col items-center gap-2 pointer-events-none';
+  hero.innerHTML = `
+    <div class="premium-card-inner w-32 h-32 sm:w-36 sm:h-36 p-3 food-img-wrap">${getFoodImgHTML(chosenFood)}</div>
+    <span class="px-4 py-1 rounded-full bg-white text-sm sm:text-base font-bold" style="color: var(--c-ink);">${chosenFood[currentLang]}</span>
+  `;
+
+  const row = document.createElement('div');
+  row.className = 'w-full grid grid-cols-3 gap-2.5 sm:gap-4 px-1';
+
+  shapeChoices.forEach(sh => {
+    const btn = document.createElement('button');
+    btn.className = 'shape-card p-2.5 sm:p-3 flex flex-col items-center gap-1.5';
+    btn.innerHTML = `
+      <div class="premium-card-inner w-16 h-16 sm:w-20 sm:h-20 p-2 flex items-center justify-center">${sh.svg}</div>
+      <span class="px-2 py-0.5 rounded-full bg-white text-[11px] sm:text-xs font-bold text-center leading-tight" style="color: var(--c-ink);">${sh[currentLang]}</span>
+    `;
+    btn.onclick = () => {
+      if (sh.id === correctShape.id) triggerCorrect(btn);
+      else triggerWrong(btn);
+    };
+    row.appendChild(btn);
+  });
+
+  wrap.appendChild(hero);
+  wrap.appendChild(row);
+  stage.appendChild(wrap);
+}
+
+// ==================== MODE E: SHAPE BASKET (CUTE 3D KAWAII BASKET) ====================
+function setupBasketMode() {
+  const multiItemShapes = ['circle', 'triangle', 'oval'];
+  const targetShape = SHAPES_DATA[multiItemShapes[Math.floor(Math.random() * multiItemShapes.length)]];
+  const matchingFoods = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape === targetShape.id)).slice(0, 2);
+  const otherFoods = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape !== targetShape.id)).slice(0, 2);
+  const candidateFoods = shuffleArray([...matchingFoods, ...otherFoods]);
+
+  const t = I18N[currentLang];
+  setPrompt(t.basketPrompt(targetShape[currentLang]), t.basketSub, targetShape);
+
+  let needed = matchingFoods.length;
+  const stage = document.getElementById('game-stage');
+  const wrap = document.createElement('div');
+  wrap.className = 'w-full max-w-lg flex flex-col items-center gap-4';
+
+  const foodGrid = document.createElement('div');
+  foodGrid.className = 'w-full grid grid-cols-4 gap-2 sm:gap-3 px-1';
+
+  const basketWrap = document.createElement('div');
+  basketWrap.className = 'relative w-64 sm:w-72 flex flex-col items-center';
+  basketWrap.innerHTML = `
+    <div id="basket-items-tray" class="absolute top-12 left-1/2 -translate-x-1/2 flex items-center justify-center gap-1.5 z-20 pointer-events-none"></div>
+    <svg viewBox="0 0 260 190" class="w-full h-auto drop-shadow-xl" aria-hidden="true">
+      <defs>
+        <linearGradient id="bBody" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f5e45f"/>
+          <stop offset="100%" stop-color="#fd7a39"/>
+        </linearGradient>
+        <linearGradient id="bRim" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="#ff68bd"/>
+        </linearGradient>
+      </defs>
+      <!-- Curved Pink Handle -->
+      <path d="M58 76 C58 14, 202 14, 202 76" fill="none" stroke="#ff68bd" stroke-width="15" stroke-linecap="round"/>
+      <path d="M58 76 C58 14, 202 14, 202 76" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+      <!-- Cute Bow on Handle -->
+      <ellipse cx="116" cy="24" rx="14" ry="9" fill="#a890ff" stroke="#ffffff" stroke-width="2.5" transform="rotate(-18 116 24)"/>
+      <ellipse cx="144" cy="24" rx="14" ry="9" fill="#a890ff" stroke="#ffffff" stroke-width="2.5" transform="rotate(18 144 24)"/>
+      <circle cx="130" cy="25" r="7" fill="#f5e45f" stroke="#ffffff" stroke-width="2.5"/>
+      <!-- Ground Shadow -->
+      <ellipse cx="130" cy="176" rx="88" ry="11" fill="#2b1e4a" opacity="0.18"/>
+      <!-- Basket Body -->
+      <path d="M34 80 L226 80 L204 166 Q200 176 186 176 L74 176 Q60 176 56 166 Z" fill="url(#bBody)" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+      <!-- Soft Weave Stripes -->
+      <line x1="88" y1="84" x2="96" y2="172" stroke="#ffffff" stroke-width="3" opacity="0.45"/>
+      <line x1="130" y1="84" x2="130" y2="172" stroke="#ffffff" stroke-width="3" opacity="0.45"/>
+      <line x1="172" y1="84" x2="164" y2="172" stroke="#ffffff" stroke-width="3" opacity="0.45"/>
+      <line x1="46" y1="116" x2="214" y2="116" stroke="#ffffff" stroke-width="3" opacity="0.45"/>
+      <line x1="54" y1="146" x2="206" y2="146" stroke="#ffffff" stroke-width="3" opacity="0.45"/>
+      <!-- Plump Rim -->
+      <rect x="24" y="66" width="212" height="24" rx="12" fill="url(#bRim)" stroke="#ffffff" stroke-width="4"/>
+    </svg>
+    <div class="-mt-9 z-20 px-4 py-1.5 rounded-full bg-white border-3 border-purple-200 shadow-md flex items-center gap-2">
+      <div class="w-7 h-7 shrink-0">${targetShape.svg}</div>
+      <span class="font-bold text-xs sm:text-sm" style="color: var(--c-ink);">${t.basketLabel(targetShape[currentLang])}</span>
+    </div>
+  `;
+
+  candidateFoods.forEach(food => {
+    const btn = document.createElement('button');
+    btn.className = 'premium-card p-1.5 sm:p-2 flex items-center justify-center aspect-square';
+    btn.innerHTML = `<div class="premium-card-inner w-full h-full p-1.5 food-img-wrap">${getFoodImgHTML(food)}</div>`;
+    btn.onclick = () => {
+      if (isLocked || btn.dataset.done === '1') return;
+      if (food.shape === targetShape.id) {
+        btn.dataset.done = '1';
+        btn.style.opacity = '0.3';
+        btn.style.pointerEvents = 'none';
+        const tray = document.getElementById('basket-items-tray');
+        const mini = document.createElement('div');
+        mini.className = 'w-12 h-12 bg-white/90 rounded-full p-1 shadow food-img-wrap correct-pop';
+        mini.innerHTML = getFoodImgHTML(food);
+        tray.appendChild(mini);
+        needed -= 1;
+        playTone(700, 0.12, 'triangle', 0.16);
+        if (needed <= 0) triggerCorrect(basketWrap);
+      } else {
+        triggerWrong(btn);
+      }
+    };
+    foodGrid.appendChild(btn);
+  });
+
+  wrap.appendChild(foodGrid);
+  wrap.appendChild(basketWrap);
+  stage.appendChild(wrap);
+}
+
+// ==================== MODE G: COUNT BY SHAPE (MULTI-COLOR 3D NUMBER CARDS) ====================
+function setupCountMode() {
+  const multiItemShapes = ['circle', 'triangle', 'oval'];
+  const targetShape = SHAPES_DATA[multiItemShapes[Math.floor(Math.random() * multiItemShapes.length)]];
+  const availableMatching = QUIZ_FOOD_POOL.filter(f => f.shape === targetShape.id);
+  const maxPossible = Math.min(3, availableMatching.length);
+  const targetCount = Math.floor(Math.random() * maxPossible) + 1;
+
+  const matchingFoods = shuffleArray(availableMatching).slice(0, targetCount);
+  const distractorFoods = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape !== targetShape.id)).slice(0, 5 - targetCount);
+  const displayFoods = shuffleArray([...matchingFoods, ...distractorFoods]);
+
+  const t = I18N[currentLang];
+  setPrompt(t.countPrompt(targetShape[currentLang]), t.countSub, targetShape);
+
+  const stage = document.getElementById('game-stage');
+  const wrap = document.createElement('div');
+  wrap.className = 'w-full max-w-lg flex flex-col items-center gap-5';
+
+  const tray = document.createElement('div');
+  tray.className = 'premium-panel w-full p-3 sm:p-4 grid grid-cols-5 gap-2 sm:gap-3';
+  displayFoods.forEach(food => {
+    const cell = document.createElement('div');
+    cell.className = 'aspect-square rounded-2xl bg-white border-2 border-purple-100 p-1.5 shadow-sm food-img-wrap';
+    cell.innerHTML = getFoodImgHTML(food);
+    tray.appendChild(cell);
+  });
+
+  const numRow = document.createElement('div');
+  numRow.className = 'w-full flex items-center justify-center gap-2.5 sm:gap-4';
+  [1, 2, 3, 4, 5].forEach(num => {
+    const btn = document.createElement('button');
+    btn.className = `num-card-btn num-c-${num} w-14 h-16 sm:w-16 sm:h-20 text-2xl sm:text-3xl`;
+    btn.textContent = num;
+    btn.onclick = () => {
+      if (num === targetCount) triggerCorrect(btn);
+      else triggerWrong(btn);
+    };
+    numRow.appendChild(btn);
+  });
+
+  wrap.appendChild(tray);
+  wrap.appendChild(numRow);
+  stage.appendChild(wrap);
+}
+
+// ==================== MANDATORY DRAG-TO-CONNECT ====================
+function setupConnectMode() {
+  const shapeA = getRandomShape();
+  const shapeB = getContrastingShape(shapeA.id);
+  const chosenShapes = [shapeA, shapeB];
+  const leftFoods = chosenShapes.map(s => shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape === s.id))[0]);
+  const rightShapes = shuffleArray([...chosenShapes]);
+
+  const t = I18N[currentLang];
+  setPrompt(t.connectPrompt, t.connectSub, null);
+
+  let matchedCount = 0;
+  const stage = document.getElementById('game-stage');
+
+  const board = document.createElement('div');
+  board.className = 'premium-panel relative w-full max-w-md p-5 sm:p-6 flex items-center justify-between gap-4 touch-none';
+
+  const svgOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svgOverlay.setAttribute('class', 'absolute inset-0 w-full h-full pointer-events-none z-20');
+  board.appendChild(svgOverlay);
+
+  const leftCol = document.createElement('div');
+  leftCol.className = 'flex flex-col gap-5 z-10';
+  const rightCol = document.createElement('div');
+  rightCol.className = 'flex flex-col gap-5 z-10';
+
+  const shapeEls = [];
+
+  rightShapes.forEach(sh => {
+    const box = document.createElement('div');
+    box.className = 'shape-card relative w-24 h-24 sm:w-28 sm:h-28 p-2.5 flex items-center justify-center';
+    box.dataset.shapeId = sh.id;
+    box.innerHTML = `
+      <div class="premium-card-inner w-full h-full p-2 flex items-center justify-center">${sh.svg}</div>
+      <div class="connect-dot-right absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-3 border-white shadow-md" style="background: #07bdff;"></div>
+    `;
+    rightCol.appendChild(box);
+    shapeEls.push(box);
+  });
+
+  leftFoods.forEach(food => {
+    const box = document.createElement('div');
+    box.className = 'premium-card relative w-24 h-24 sm:w-28 sm:h-28 p-2.5 flex items-center justify-center cursor-grab active:cursor-grabbing';
+    box.dataset.shapeId = food.shape;
+    box.innerHTML = `
+      <div class="premium-card-inner w-full h-full p-2 food-img-wrap">${getFoodImgHTML(food)}</div>
+      <div class="connect-dot-left absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-3 border-white shadow-md" style="background: #f5e45f;"></div>
+    `;
+
+    box.addEventListener('pointerdown', (e) => {
+      if (isLocked || box.dataset.connected === '1') return;
+      e.preventDefault();
+      box.setPointerCapture(e.pointerId);
+      const boardRect = board.getBoundingClientRect();
+      const dotRect = box.querySelector('.connect-dot-left').getBoundingClientRect();
+      const startX = dotRect.left + dotRect.width / 2 - boardRect.left;
+      const startY = dotRect.top + dotRect.height / 2 - boardRect.top;
+
+      const tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      tempLine.setAttribute('x1', startX);
+      tempLine.setAttribute('y1', startY);
+      tempLine.setAttribute('x2', e.clientX - boardRect.left);
+      tempLine.setAttribute('y2', e.clientY - boardRect.top);
+      tempLine.setAttribute('stroke', '#ff68bd');
+      tempLine.setAttribute('stroke-width', '7');
+      tempLine.setAttribute('stroke-linecap', 'round');
+      tempLine.setAttribute('stroke-dasharray', '10 6');
+      svgOverlay.appendChild(tempLine);
+
+      activeConnectDrag = { box, food, tempLine, startX, startY };
+      playTone(480, 0.07, 'sine', 0.1);
+    });
+
+    box.addEventListener('pointermove', (e) => {
+      if (!activeConnectDrag || activeConnectDrag.box !== box) return;
+      const boardRect = board.getBoundingClientRect();
+      activeConnectDrag.tempLine.setAttribute('x2', e.clientX - boardRect.left);
+      activeConnectDrag.tempLine.setAttribute('y2', e.clientY - boardRect.top);
+    });
+
+    box.addEventListener('pointerup', (e) => {
+      if (!activeConnectDrag || activeConnectDrag.box !== box) return;
+      const { tempLine, startX, startY } = activeConnectDrag;
+      activeConnectDrag = null;
+
+      const hitTarget = shapeEls.find(target => {
+        const r = target.getBoundingClientRect();
+        const pad = 22;
+        return e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad;
+      });
+
+      if (!hitTarget) {
+        tempLine.remove();
+        return;
+      }
+
+      if (hitTarget.dataset.shapeId === food.shape) {
+        const boardRect = board.getBoundingClientRect();
+        const dotRect = hitTarget.querySelector('.connect-dot-right').getBoundingClientRect();
+        const endX = dotRect.left + dotRect.width / 2 - boardRect.left;
+        const endY = dotRect.top + dotRect.height / 2 - boardRect.top;
+
+        tempLine.setAttribute('x2', endX);
+        tempLine.setAttribute('y2', endY);
+        tempLine.setAttribute('stroke', '#00c69e');
+        tempLine.setAttribute('class', 'connect-line-anim');
+
+        box.dataset.connected = '1';
+        box.classList.add('correct-pop');
+        hitTarget.classList.add('correct-pop');
+        matchedCount += 1;
+        playTone(740, 0.12, 'triangle', 0.18);
+        if (matchedCount >= leftFoods.length) triggerCorrect(board);
+      } else {
+        tempLine.remove();
+        triggerWrong(hitTarget);
+      }
+    });
+
+    leftCol.appendChild(box);
+  });
+
+  board.appendChild(leftCol);
+  board.appendChild(rightCol);
+  stage.appendChild(board);
+}
+
+// ==================== BONUS SHAPE HUNT ====================
+function setupHuntMode() {
+  const multiItemShapes = ['circle', 'triangle', 'oval'];
+  const targetShape = SHAPES_DATA[multiItemShapes[Math.floor(Math.random() * multiItemShapes.length)]];
+  const availableMatching = QUIZ_FOOD_POOL.filter(f => f.shape === targetShape.id);
+  const pickCount = Math.min(3, availableMatching.length);
+  const matchingFoods = shuffleArray(availableMatching).slice(0, pickCount);
+  const otherFoods = shuffleArray(QUIZ_FOOD_POOL.filter(f => f.shape !== targetShape.id)).slice(0, 3);
+  const allHuntFoods = shuffleArray([...matchingFoods, ...otherFoods]);
+
+  const t = I18N[currentLang];
+  setPrompt(t.huntPrompt(targetShape[currentLang]), t.huntSub, targetShape);
+
+  let remaining = matchingFoods.length;
+  const stage = document.getElementById('game-stage');
+  const panel = document.createElement('div');
+  panel.className = 'premium-panel w-full max-w-md p-3.5 sm:p-4 grid grid-cols-3 gap-3';
+
+  allHuntFoods.forEach(food => {
+    const btn = document.createElement('button');
+    btn.className = 'premium-card p-2 flex items-center justify-center aspect-square';
+    btn.innerHTML = `<div class="premium-card-inner w-full h-full p-2 food-img-wrap">${getFoodImgHTML(food)}</div>`;
+    btn.onclick = () => {
+      if (isLocked || btn.dataset.found === '1') return;
+      if (food.shape === targetShape.id) {
+        btn.dataset.found = '1';
+        btn.classList.add('correct-pop');
+        btn.style.pointerEvents = 'none';
+        remaining -= 1;
+        playTone(680, 0.12, 'triangle', 0.16);
+        if (remaining <= 0) triggerCorrect(panel);
+      } else {
+        triggerWrong(btn);
+      }
+    };
+    panel.appendChild(btn);
+  });
+
+  stage.appendChild(panel);
+}
+
+// ==================== THREE.JS 3D FLOATING SHAPES BACKGROUND ====================
+function initThreeBackground() {
+  if (typeof THREE === 'undefined') return;
+  try {
+    const canvas = document.getElementById('three-bg-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 16;
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.88);
+    scene.add(ambient);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
+    dirLight.position.set(6, 10, 10);
+    scene.add(dirLight);
+
+    const paletteHex = [0xff68bd, 0xa6e23d, 0x07bdff, 0xa890ff, 0xfd7a39, 0x00c69e, 0xf5e45f];
+    const geos = [
+      new THREE.SphereGeometry(0.9, 24, 24),
+      new THREE.TorusGeometry(0.72, 0.3, 18, 36),
+      new THREE.ConeGeometry(0.85, 1.45, 24),
+      new THREE.BoxGeometry(1.15, 1.15, 1.15),
+      new THREE.CylinderGeometry(0.65, 0.65, 1.35, 24)
+    ];
+
+    const meshes = [];
+    for (let i = 0; i < 8; i++) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: paletteHex[i % paletteHex.length],
+        roughness: 0.22,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.62
+      });
+      const mesh = new THREE.Mesh(geos[i % geos.length], mat);
+      const side = i % 2 === 0 ? -1 : 1;
+      mesh.position.set(
+        side * (4.2 + Math.random() * 4.5),
+        -4.5 + Math.random() * 9.5,
+        -4 - Math.random() * 4
+      );
+      mesh.userData = {
+        baseY: mesh.position.y,
+        speed: 0.4 + Math.random() * 0.5,
+        phase: Math.random() * Math.PI * 2,
+        rx: (Math.random() - 0.5) * 0.012,
+        ry: (Math.random() - 0.5) * 0.015
+      };
+      scene.add(mesh);
+      meshes.push(mesh);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate(t) {
+      requestAnimationFrame(animate);
+      const sec = t * 0.001;
+      meshes.forEach(m => {
+        m.rotation.x += m.userData.rx;
+        m.rotation.y += m.userData.ry;
+        m.position.y = m.userData.baseY + Math.sin(sec * m.userData.speed + m.userData.phase) * 0.65;
+      });
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  } catch (e) {}
+}
+
+// ==================== INIT ====================
+window.addEventListener('DOMContentLoaded', () => {
+  preloadAllFoodAssets();
+  updateAllMascots('happy');
+  applyTranslations();
+  initThreeBackground();
+});
+</script>
+</body>
+</html>
